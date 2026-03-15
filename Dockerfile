@@ -1,5 +1,10 @@
 FROM php:8.2-apache
 
+# Fix Apache MPM conflict
+RUN a2dismod mpm_event || true
+RUN a2dismod mpm_worker || true
+RUN a2enmod mpm_prefork
+
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
         libpq-dev \
@@ -24,7 +29,7 @@ RUN a2enmod rewrite
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Environment configuration (set real values at deploy time)
+# Environment configuration
 ENV BREVO_API_KEY=""
 ENV SUPABASE_URL=""
 ENV SUPABASE_ANON_KEY=""
@@ -41,7 +46,7 @@ COPY . /var/www/html/
 
 WORKDIR /var/www/html
 
-# Install Composer dependencies (if composer.json exists)
+# Install Composer dependencies
 RUN if [ -f composer.json ]; then composer install; fi
 
 # Fix permissions
